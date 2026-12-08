@@ -386,6 +386,10 @@
             bottom: 50px;
         }
 
+        .podcast-note { display: none; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: 92%; max-width: 520px; background: #000; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px 14px; color: #c9d1d9; font-size: 0.8rem; line-height: 1.8; text-align: center; z-index: 50; }
+        .podcast-note b { color: var(--primary); }
+        body:has(#episodeName[style*="block"]) .podcast-note { display: block; }
+
         @media (min-width: 600px) {
             .glass-panel { max-width: 550px; padding: 60px 30px; }
             .player-info h3 { font-size: 2.4rem; }
@@ -400,8 +404,6 @@
             .station-card { padding: 20px; }
             .station-card h3 { font-size: 1.3rem; }
             .category-dropdown { font-size: 1.4rem; padding: 18px 20px 18px 50px; }
-            .podcast-hint { display: none; color: #9aa4ad; font-size: 0.8rem; margin-bottom: 18px; line-height: 1.6; }
-            #episodeName[style*="block"] + .podcast-hint { display: block; }
         }
         
     </style>
@@ -463,7 +465,6 @@
             <div class="player-info">
                 <h3 id="mainStationName">Esma3 Fm</h3>
                 <p id="episodeName" class="episode-name"></p>
-                <div class="podcast-hint">ضغطة = محطة • 2 = حلقة عشوائية/السابقة • 3 = أول حلقة • 4 = الحلقة بعدها/قبلها بالترتيب</div>
                 <p id="mainStatusText" class="status-text">اختر إذاعة للبدء</p>
                 <p id="errorMsg">الإذاعة لا تستجيب، تأكد من اتصالك</p>
             </div>
@@ -496,9 +497,11 @@
 
     <div id="toastMessage" class="toast-msg"></div>
 
+    <div class="podcast-note"><b>التنقل بين الحلقات</b><br>ضغطة: المحطة التالية/السابقة • ضغطتان: حلقة عشوائية/الرجوع للسابقة • ثلاث ضغطات: أول حلقة • أربع ضغطات: الحلقة التالية/السابقة بالترتيب</div>
+
     <script>
         const radioData = {
-            "القرآن الكريم": [
+             "القرآن الكريم": [
                 { name: "إذاعة القرآن الكريم (مصر)", url: "https://stream.radiojar.com/8s5u5tpdtwzuv" },
                 { name: "إذاعة القرآن الكريم (قطر)", url: "https://live.kwikmotion.com/qmcquranradiolive/quranradio/chunks.m3u8" },
                 { name: "إذاعة القرآن الكريم (قطر) 2", url: "https://live.kwikmotion.com/qmcquranradio2live/quranradio2/chunks.m3u8" },
