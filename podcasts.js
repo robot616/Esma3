@@ -220,6 +220,12 @@ const memoryJourneyEpisodes = [
 ];
 
 const daheehEpisodes = [
+    { name: "كريستوفر نولان", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1796697769/Christopher_Nolan.mp3" },
+    { name: "أخطر كارت في العالم", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1796697595/Card.mp3" },
+    { name: "رئيس ال FBI", url: "https://dl.dropboxusercontent.com/scl/fi/ijvxuc7vi4ppa6vekgtdx/FBI.mp3?rlkey=u0v4a4yv4bjvub0o4s7bsim0x&st=6qdnpruh" },
+    { name: "رمسيس الثاني", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1796748928/RamessesII.mp3" },
+    { name: "السلطان حسن", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1796748139/Sultan_Hassan.mp3" },
+    { name: "هل تتحول مدينة أفلاطون الفاضلة إلى كابوس استبدادي؟", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1796749054/Utopia.mp3" },
     { name: "كيف قرأت الحضارات القديمة السماء؟", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1795059723/stars.mp3" },
     { name: "الإنكشارية", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1795059059/Janissary.mp3" },
     { name: "صُنع في الصين", url: "https://res.cloudinary.com/xugyuedz/video/upload/v1794273346/china.mp3" },
