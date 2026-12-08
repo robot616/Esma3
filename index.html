@@ -387,10 +387,12 @@
         }
 
         .podcast-bar { display: none; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: 92%; max-width: 520px; background: #000; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 8px; gap: 8px; z-index: 50; }
-        .podcast-bar button { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #fff; font-size: 1.1rem; font-weight: 900; padding: 10px 0; cursor: pointer; transition: all 0.2s; }
-        .podcast-bar button:hover { border-color: var(--primary); color: var(--primary); }
-        .podcast-bar button:active { transform: scale(0.95); }
-        .podcast-bar button.on { background: var(--primary); color: #000; border-color: var(--primary); }
+        .podcast-bar button { flex: 1; display: flex; align-items: center; justify-content: center; height: 46px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; color: #e6edf3; cursor: pointer; transition: all 0.2s ease; }
+        .podcast-bar button svg { width: 22px; height: 22px; }
+        .podcast-bar button .num { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; font-size: 0.95rem; font-weight: 900; line-height: 1; font-family: Arial, sans-serif; }
+        .podcast-bar button:hover { background: rgba(0,242,254,0.12); border-color: rgba(0,242,254,0.5); color: var(--primary); }
+        .podcast-bar button:active { transform: scale(0.92); }
+        .podcast-bar button.on { background: linear-gradient(135deg, var(--primary), var(--secondary)); border-color: transparent; color: #000; box-shadow: 0 0 16px rgba(0,242,254,0.45); }
         body:has(#episodeName[style*="block"]) .podcast-bar { display: flex; }
 
         @media (min-width: 600px) {
@@ -427,10 +429,6 @@
             <i class="fas fa-power-off"></i>
         </button>
         
-        <button class="btn-top" onclick="minimizePlayer()" title="تشغيل في الخلفية">
-            <i class="fas fa-window-minimize"></i>
-        </button>
-
         <div class="sleep-timer-container">
             <button class="btn-top" onclick="toggleSleepMenu()" title="مؤقت النوم" id="sleepBtn">
                 <i class="fas fa-stopwatch"></i>
@@ -502,10 +500,10 @@
     <div id="toastMessage" class="toast-msg"></div>
 
     <div class="podcast-bar" id="podcastBar">
-        <button onclick="podcastNav('next')" title="الحلقة التالية"><i class="fas fa-forward-step"></i></button>
-        <button onclick="podcastNav('first')" title="الحلقة الأولى">1</button>
-        <button onclick="podcastNav('prev')" title="الحلقة السابقة"><i class="fas fa-backward-step"></i></button>
-        <button id="shuffleBtn" onclick="togglePodcastShuffle()" title="عشوائي (إيقاف = ترتيب)"><i class="fas fa-shuffle"></i></button>
+        <button onclick="podcastNav('next')" title="الحلقة التالية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+        <button onclick="podcastNav('first')" title="الحلقة الأولى"><span class="num">1</span></button>
+        <button onclick="podcastNav('prev')" title="الحلقة السابقة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+        <button id="shuffleBtn" onclick="togglePodcastShuffle()" title="عشوائي (إيقاف = ترتيب)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></button>
     </div>
 
     <script>
@@ -663,7 +661,7 @@
 
             if (tempEpisode) checkUrl = tempEpisode.url;
 
-            if (isPageTainted && !window.isRecoveringState) {
+            if ((isPageTainted || (checkUrl && checkUrl.startsWith('http://'))) && !window.isRecoveringState) {
                 localStorage.setItem('esma3_mob_cat', currentCategory);
                 localStorage.setItem('esma3_mob_idx', currentStationIndex);
                 localStorage.setItem('esma3_mob_hist', JSON.stringify(podcastHistory));
@@ -977,10 +975,6 @@
                 document.getElementById('sleepMenu').classList.remove('show');
             }
         });
-
-        function minimizePlayer() {
-            showToast("الراديو يدعم التشغيل في الخلفية، فقط اضغط على زر الرئيسية في هاتفك وسيستمر الصوت.");
-        }
 
         audioPlayer.addEventListener('ended', function() {
             if (isPodcastPlaying) {
