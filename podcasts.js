@@ -1,4 +1,7 @@
 const memoryJourneyEpisodes = [
+    { name: "كيف انخرط السوفيت والأمريكيون في دراسة القدرات فوق الحسية؟", url: "https://cdnv.russiatoday.com/media/audio/2026.12/6b15bd3c4236043d6f2def34.mp3" },
+    { name: "التربية القاسية للأطفال 2", url: "https://cdnv.russiatoday.com/media/audio/2026.11/6b0c44f44c59b75e7763abcc.mp3" },
+    { name: "التربية القاسية للأطفال", url: "https://cdnv.russiatoday.com/media/audio/2026.11/6b03243442360472772a746c.mp3" },    
     { name: "هل العلم وحده قادر على تفسير ظواهر الطبيعة؟", url: "https://cdnv.russiatoday.com/media/audio/2026.11/6af9c9784c59b73f0635b4ec.mp3" },
     { name: "نشر ثقافة العمل على الطريقة الاستعمارية. الكونغو نموذجًا", url: "https://cdnv.russiatoday.com/media/audio/2026.10/6addfc2c4c59b745300d5129.mp3" },
     { name: "كيف حصل شخص واحد على مستعمرة خاصة بحجم نصف أوروبا؟", url: "https://cdnv.russiatoday.com/media/audio/2026.10/6ad4e8424c59b76ddb1070bc.mp3" },
