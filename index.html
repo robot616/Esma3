@@ -386,9 +386,12 @@
             bottom: 50px;
         }
 
-        .podcast-note { display: none; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: 92%; max-width: 520px; background: #000; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px 14px; color: #c9d1d9; font-size: 0.8rem; line-height: 1.8; text-align: center; z-index: 50; }
-        .podcast-note b { color: var(--primary); }
-        body:has(#episodeName[style*="block"]) .podcast-note { display: block; }
+        .podcast-bar { display: none; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: 92%; max-width: 520px; background: #000; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 8px; gap: 8px; z-index: 50; }
+        .podcast-bar button { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #fff; font-size: 1.1rem; font-weight: 900; padding: 10px 0; cursor: pointer; transition: all 0.2s; }
+        .podcast-bar button:hover { border-color: var(--primary); color: var(--primary); }
+        .podcast-bar button:active { transform: scale(0.95); }
+        .podcast-bar button.on { background: var(--primary); color: #000; border-color: var(--primary); }
+        body:has(#episodeName[style*="block"]) .podcast-bar { display: flex; }
 
         @media (min-width: 600px) {
             .glass-panel { max-width: 550px; padding: 60px 30px; }
@@ -498,7 +501,12 @@
 
     <div id="toastMessage" class="toast-msg"></div>
 
-    <div class="podcast-note"><b>التنقل بين الحلقات</b><br>ضغطة: المحطة التالية/السابقة • ضغطتان: حلقة عشوائية/الرجوع للسابقة • ثلاث ضغطات: أول حلقة • أربع ضغطات: الحلقة التالية/السابقة بالترتيب</div>
+    <div class="podcast-bar" id="podcastBar">
+        <button onclick="podcastNav('next')" title="الحلقة التالية"><i class="fas fa-forward-step"></i></button>
+        <button onclick="podcastNav('first')" title="الحلقة الأولى">1</button>
+        <button onclick="podcastNav('prev')" title="الحلقة السابقة"><i class="fas fa-backward-step"></i></button>
+        <button id="shuffleBtn" onclick="togglePodcastShuffle()" title="عشوائي (إيقاف = ترتيب)"><i class="fas fa-shuffle"></i></button>
+    </div>
 
     <script>
         // radioData موجودة في stations.js
@@ -524,6 +532,7 @@
         let sleepTimerId = null;
         
         let isPodcastPlaying = false;
+        let currentPodcastStation = null;
         let podcastHistory = [];
         let currentPodcastHistoryIndex = -1;
 
@@ -708,6 +717,7 @@
             }
 
             mainStationName.textContent = station.name;
+            currentPodcastStation = isPodcastPlaying ? station : null;
 
             document.querySelectorAll('.station-card').forEach(c => {
                 c.classList.remove('playing');
@@ -789,95 +799,42 @@
             }
         }
 
-        // ================== 4 ضغطات: الحلقة اللي بعد/قبل الحلقة الشغالة بالترتيب (بودكاست فقط) ==================
-        function playSequentialEpisode(direction) {
-            const station = radioData[currentCategory][currentStationIndex];
-            if (!station || !isPodcastPlaying) return;
+        // ================== أزرار البودكاست (المربع السفلي) ==================
+        let podcastShuffle = false;
 
+        function podcastNav(action) {
+            const station = currentPodcastStation;
+            if (!station || !isPodcastPlaying) return;
             const list = getEpisodesListByName(station.name);
             if (!list || list.length === 0) return;
 
             const curUrl = (podcastHistory[currentPodcastHistoryIndex] || {}).url;
-            let idx = list.findIndex(e => e.url === curUrl);
-            if (idx === -1) idx = direction > 0 ? -1 : 0;
-
-            const ep = list[(idx + direction + list.length) % list.length];
+            let ep;
+            if (action === 'first') {
+                ep = list[0];
+            } else if (podcastShuffle) {
+                ep = pickRandomEpisode(station.name, list, curUrl);
+            } else {
+                const dir = action === 'next' ? 1 : -1;
+                let idx = list.findIndex(e => e.url === curUrl);
+                if (idx === -1) idx = dir > 0 ? -1 : 0;
+                ep = list[(idx + dir + list.length) % list.length];
+            }
 
             podcastHistory.push(ep);
             currentPodcastHistoryIndex = podcastHistory.length - 1;
-            playStation(station, document.querySelectorAll('.station-card')[currentStationIndex], ep);
-        }
-        // ========================================================================================================
-
-        let nextClickCountMob = 0;
-        function onNextButtonClicked() {
-            nextClickCountMob++;
-            if (nextClickTimeout) clearTimeout(nextClickTimeout);
-            
-            nextClickTimeout = setTimeout(() => {
-                let clicks = nextClickCountMob;
-                nextClickCountMob = 0;
-                nextClickTimeout = null;
-                
-                // 4 ضغطات (بودكاست فقط): الحلقة التالية بالترتيب
-                if (clicks >= 4 && isPodcastPlaying) {
-                    playSequentialEpisode(1);
-                } else if (clicks === 1) {
-                    playNextStationCategory();
-                } else if (clicks === 2) {
-                    if (isPodcastPlaying) playNextPodcastEpisode();
-                    else playNextStationCategory();
-                } else if (clicks >= 3) {
-                    if (isPodcastPlaying) {
-                        const station = radioData[currentCategory][currentStationIndex];
-                        let activeEpisodesList = getEpisodesListByName(station.name);
-                        if (activeEpisodesList && activeEpisodesList.length > 0) {
-                            const firstEp = activeEpisodesList[0];
-                            podcastHistory.push(firstEp);
-                            currentPodcastHistoryIndex = podcastHistory.length - 1;
-                            playStation(station, document.querySelectorAll('.station-card')[currentStationIndex], firstEp);
-                        }
-                    } else {
-                        playNextStationCategory();
-                    }
-                }
-            }, 400);
+            playStation(station, currentPlayingCard, ep);
         }
 
-        let prevClickCountMob = 0;
-        function onPrevButtonClicked() {
-            prevClickCountMob++;
-            if (prevClickTimeout) clearTimeout(prevClickTimeout);
-            
-            prevClickTimeout = setTimeout(() => {
-                let clicks = prevClickCountMob;
-                prevClickCountMob = 0;
-                prevClickTimeout = null;
-                
-                // 4 ضغطات (بودكاست فقط): الحلقة السابقة بالترتيب
-                if (clicks >= 4 && isPodcastPlaying) {
-                    playSequentialEpisode(-1);
-                } else if (clicks === 1) {
-                    playPrevStationCategory();
-                } else if (clicks === 2) {
-                    if (isPodcastPlaying) playPrevPodcastEpisode();
-                    else playPrevStationCategory();
-                } else if (clicks >= 3) {
-                     if (isPodcastPlaying) {
-                        const station = radioData[currentCategory][currentStationIndex];
-                        let activeEpisodesList = getEpisodesListByName(station.name);
-                        if (activeEpisodesList && activeEpisodesList.length > 0) {
-                            const firstEp = activeEpisodesList[0];
-                            podcastHistory.push(firstEp);
-                            currentPodcastHistoryIndex = podcastHistory.length - 1;
-                            playStation(station, document.querySelectorAll('.station-card')[currentStationIndex], firstEp);
-                        }
-                    } else {
-                        playPrevStationCategory();
-                    }
-                }
-            }, 400);
+        function togglePodcastShuffle() {
+            podcastShuffle = !podcastShuffle;
+            document.getElementById('shuffleBtn').classList.toggle('on', podcastShuffle);
         }
+        // ========================================================================
+
+        // أزرار التحكم الرئيسية: ضغطة واحدة = المحطة التالية/السابقة
+        function onNextButtonClicked() { playNextStationCategory(); }
+        function onPrevButtonClicked() { playPrevStationCategory(); }
 
         function playNextPodcastEpisode() {
             if (currentPodcastHistoryIndex < podcastHistory.length - 1) {
