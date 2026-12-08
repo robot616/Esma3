@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
     
-    <!-- السطر السحري لحل مشكلة شريط الأندرويد الأبيض -->
     <meta name="color-scheme" content="dark">
     
     <meta name="theme-color" content="#111820">
@@ -47,8 +46,8 @@
         body, html {
             background-color: #111820;
             color: var(--text-main);
-            height: 100vh; /* خط دفاع أول للمتصفحات القديمة لحل الشاشة البيضاء */
-            height: 100dvh; /* للمتصفحات الحديثة */
+            height: 100vh;
+            height: 100dvh;
             width: 100%;
             overflow: hidden;
             position: relative;
@@ -361,7 +360,6 @@
         .station-card.playing .play-icon { color: var(--primary); }
         .station-card h3 { font-size: 1rem; font-weight: normal; }
 
-        /* رسالة التنبيه (Toast) */
         .toast-msg {
             visibility: hidden;
             min-width: 250px;
@@ -388,7 +386,6 @@
             bottom: 50px;
         }
 
-        /* ================== توافق التابلت (أبعاد تلقائية) ================== */
         @media (min-width: 600px) {
             .glass-panel { max-width: 550px; padding: 60px 30px; }
             .player-info h3 { font-size: 2.4rem; }
@@ -847,9 +844,7 @@
         const sidebar = document.getElementById('sidebar');
         const sidebarOverlay = document.getElementById('sidebarOverlay');
 
-        // ================== إضافة متغير الهروب من الـ Not Secure ==================
         let isPageTainted = false;
-        // =======================================================================
 
         let currentPlayingCard = null;
         let hlsInstance = null; 
@@ -865,7 +860,6 @@
         let prevClickTimeout = null;
 
         // ================== منع تكرار الحلقات العشوائية لحد ما كل الحلقات تخلص ==================
-        // بيحفظ لكل بودكاست روابط الحلقات اللي اشتغلت في الدورة الحالية
         let playedEpisodes = {};
 
         function markEpisodePlayed(stationName, ep) {
@@ -878,7 +872,6 @@
             if (!playedEpisodes[stationName]) playedEpisodes[stationName] = [];
             let remaining = epList.filter(ep => !playedEpisodes[stationName].includes(ep.url));
 
-            // لو كل الحلقات خلصت نبدأ دورة جديدة (مع تجنب تكرار الحلقة الأخيرة على طول)
             if (remaining.length === 0) {
                 playedEpisodes[stationName] = [];
                 remaining = epList.filter(ep => ep.url !== avoidUrl);
@@ -890,6 +883,15 @@
             return ep;
         }
         // ========================================================================================
+
+        // قائمة حلقات البودكاست حسب اسم المحطة
+        function getEpisodesListByName(name) {
+            return name === "رحلة في الذاكرة" ? memoryJourneyEpisodes :
+                   (name === "الدحيح" ? daheehEpisodes :
+                   (name === "الشيخ محمد سعيد البوطي" ? boutiEpisodes :
+                   (name === "هيثم الدخين" ? quranHaithamEpisodes :
+                   (name === "رعد الكردي" ? quranRaadEpisodes : quranKahfEpisodes))));
+        }
 
         function showToast(msg) {
             const toast = document.getElementById('toastMessage');
@@ -955,7 +957,6 @@
                 stationsContainer.appendChild(card);
             });
             
-            // رفع شريط التمرير لأول القائمة عند تغيير القسم
             stationsContainer.scrollTop = 0;
         }
 
@@ -973,7 +974,6 @@
             let checkUrl = station.url;
             let tempEpisode = specificEpisode;
             
-            // التحقق من البودكاست
             if (station.name === "رحلة في الذاكرة" && !tempEpisode && typeof memoryJourneyEpisodes !== 'undefined') checkUrl = memoryJourneyEpisodes[0].url; 
             else if (station.name === "سورة الكهف" && !tempEpisode && typeof quranKahfEpisodes !== 'undefined') checkUrl = quranKahfEpisodes[0].url; 
             else if (station.name === "الدحيح" && !tempEpisode && typeof daheehEpisodes !== 'undefined') checkUrl = daheehEpisodes[0].url; 
@@ -1010,11 +1010,7 @@
             // ---- منطق التشغيل العشوائي للبودكاست ----
             if (station.name === "رحلة في الذاكرة" || station.name === "سورة الكهف" || station.name === "الدحيح" || station.name === "الشيخ محمد سعيد البوطي" || station.name === "هيثم الدخين" || station.name === "رعد الكردي") {
                 
-                let activeEpisodesList = station.name === "رحلة في الذاكرة" ? memoryJourneyEpisodes : 
-                                         (station.name === "الدحيح" ? daheehEpisodes : 
-                                         (station.name === "الشيخ محمد سعيد البوطي" ? boutiEpisodes : 
-                                         (station.name === "هيثم الدخين" ? quranHaithamEpisodes : 
-                                         (station.name === "رعد الكردي" ? quranRaadEpisodes : quranKahfEpisodes))));
+                let activeEpisodesList = getEpisodesListByName(station.name);
 
                 if (specificEpisode) {
                     targetUrl = specificEpisode.url;
@@ -1122,6 +1118,26 @@
             }
         }
 
+        // ================== 4 ضغطات: الحلقة اللي بعد/قبل الحلقة الشغالة بالترتيب (بودكاست فقط) ==================
+        function playSequentialEpisode(direction) {
+            const station = radioData[currentCategory][currentStationIndex];
+            if (!station || !isPodcastPlaying) return;
+
+            const list = getEpisodesListByName(station.name);
+            if (!list || list.length === 0) return;
+
+            const curUrl = (podcastHistory[currentPodcastHistoryIndex] || {}).url;
+            let idx = list.findIndex(e => e.url === curUrl);
+            if (idx === -1) idx = direction > 0 ? -1 : 0;
+
+            const ep = list[(idx + direction + list.length) % list.length];
+
+            podcastHistory.push(ep);
+            currentPodcastHistoryIndex = podcastHistory.length - 1;
+            playStation(station, document.querySelectorAll('.station-card')[currentStationIndex], ep);
+        }
+        // ========================================================================================================
+
         let nextClickCountMob = 0;
         function onNextButtonClicked() {
             nextClickCountMob++;
@@ -1132,7 +1148,10 @@
                 nextClickCountMob = 0;
                 nextClickTimeout = null;
                 
-                if (clicks === 1) {
+                // 4 ضغطات (بودكاست فقط): الحلقة التالية بالترتيب
+                if (clicks >= 4 && isPodcastPlaying) {
+                    playSequentialEpisode(1);
+                } else if (clicks === 1) {
                     playNextStationCategory();
                 } else if (clicks === 2) {
                     if (isPodcastPlaying) playNextPodcastEpisode();
@@ -1140,11 +1159,7 @@
                 } else if (clicks >= 3) {
                     if (isPodcastPlaying) {
                         const station = radioData[currentCategory][currentStationIndex];
-                        let activeEpisodesList = station.name === "رحلة في الذاكرة" ? memoryJourneyEpisodes : 
-                                                 (station.name === "الدحيح" ? daheehEpisodes : 
-                                                 (station.name === "الشيخ محمد سعيد البوطي" ? boutiEpisodes : 
-                                                 (station.name === "هيثم الدخين" ? quranHaithamEpisodes : 
-                                                 (station.name === "رعد الكردي" ? quranRaadEpisodes : quranKahfEpisodes))));
+                        let activeEpisodesList = getEpisodesListByName(station.name);
                         if (activeEpisodesList && activeEpisodesList.length > 0) {
                             const firstEp = activeEpisodesList[0];
                             podcastHistory.push(firstEp);
@@ -1168,7 +1183,10 @@
                 prevClickCountMob = 0;
                 prevClickTimeout = null;
                 
-                if (clicks === 1) {
+                // 4 ضغطات (بودكاست فقط): الحلقة السابقة بالترتيب
+                if (clicks >= 4 && isPodcastPlaying) {
+                    playSequentialEpisode(-1);
+                } else if (clicks === 1) {
                     playPrevStationCategory();
                 } else if (clicks === 2) {
                     if (isPodcastPlaying) playPrevPodcastEpisode();
@@ -1176,11 +1194,7 @@
                 } else if (clicks >= 3) {
                      if (isPodcastPlaying) {
                         const station = radioData[currentCategory][currentStationIndex];
-                        let activeEpisodesList = station.name === "رحلة في الذاكرة" ? memoryJourneyEpisodes : 
-                                                 (station.name === "الدحيح" ? daheehEpisodes : 
-                                                 (station.name === "الشيخ محمد سعيد البوطي" ? boutiEpisodes : 
-                                                 (station.name === "هيثم الدخين" ? quranHaithamEpisodes : 
-                                                 (station.name === "رعد الكردي" ? quranRaadEpisodes : quranKahfEpisodes))));
+                        let activeEpisodesList = getEpisodesListByName(station.name);
                         if (activeEpisodesList && activeEpisodesList.length > 0) {
                             const firstEp = activeEpisodesList[0];
                             podcastHistory.push(firstEp);
@@ -1200,13 +1214,8 @@
                 const ep = podcastHistory[currentPodcastHistoryIndex];
                 playStation(radioData[currentCategory][currentStationIndex], document.querySelectorAll('.station-card')[currentStationIndex], ep);
             } else {
-                // التحديث الجديد: التعرف على جميع الإذاعات الجديدة لجلب الحلقة القادمة
                 const currentStationName = radioData[currentCategory][currentStationIndex].name;
-                const activeEpisodesList = currentStationName === "رحلة في الذاكرة" ? memoryJourneyEpisodes : 
-                                           (currentStationName === "الدحيح" ? daheehEpisodes : 
-                                           (currentStationName === "الشيخ محمد سعيد البوطي" ? boutiEpisodes : 
-                                           (currentStationName === "هيثم الدخين" ? quranHaithamEpisodes : 
-                                           (currentStationName === "رعد الكردي" ? quranRaadEpisodes : quranKahfEpisodes))));
+                const activeEpisodesList = getEpisodesListByName(currentStationName);
                 
                 if (activeEpisodesList && activeEpisodesList.length > 0) {
                     const randomEp = pickRandomEpisode(currentStationName, activeEpisodesList, (podcastHistory[currentPodcastHistoryIndex] || {}).url);
@@ -1293,7 +1302,6 @@
 
         function toggleFullScreen() {
             const playerElement = document.getElementById('mainBg');
-            const expandIcon = document.getElementById('expandIcon');
             if (!document.fullscreenElement) {
                 if (playerElement.requestFullscreen) playerElement.requestFullscreen();
                 else if (playerElement.webkitRequestFullscreen) playerElement.webkitRequestFullscreen();
@@ -1356,7 +1364,7 @@
 
         audioPlayer.addEventListener('error', handleError);
 
-        // ================== إضافة حفظ مكان البودكاست (للموبايل) ==================
+        // ================== حفظ مكان البودكاست ==================
         audioPlayer.addEventListener('timeupdate', () => {
             if (isPodcastPlaying && audioPlayer.currentTime > 5) {
                 localStorage.setItem('esma3_mob_time_' + episodeNameEl.textContent, audioPlayer.currentTime);
@@ -1377,9 +1385,8 @@
                 localStorage.removeItem('esma3_mob_time_' + episodeNameEl.textContent);
             }
         });
-        // =========================================================================
         
-        // ================== إضافة قراءة الذاكرة المؤقتة للـ Refresh ==================
+        // ================== قراءة الذاكرة المؤقتة للـ Refresh ==================
         window.onload = function() {
             initDropdown();
             
@@ -1412,7 +1419,6 @@
                 }
             }
         };
-        // =============================================================================
     </script>
 </body>
 </html>
