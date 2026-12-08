@@ -661,7 +661,7 @@
 
             if (tempEpisode) checkUrl = tempEpisode.url;
 
-            if ((isPageTainted || (checkUrl && checkUrl.startsWith('http://'))) && !window.isRecoveringState) {
+            if (isPageTainted && !window.isRecoveringState) {
                 localStorage.setItem('esma3_mob_cat', currentCategory);
                 localStorage.setItem('esma3_mob_idx', currentStationIndex);
                 localStorage.setItem('esma3_mob_hist', JSON.stringify(podcastHistory));
