@@ -395,6 +395,27 @@
         .podcast-bar button.on { background: linear-gradient(135deg, var(--primary), var(--secondary)); border-color: transparent; color: #000; box-shadow: 0 0 16px rgba(0,242,254,0.45); }
         body:has(#episodeName[style*="block"]) .podcast-bar { display: flex; }
 
+        /* ================== عداد استهلاك البيانات ================== */
+        .usage-box { position: absolute; top: 100%; right: 0; margin-top: 10px; width: 220px; display: none; background: rgba(15, 23, 30, 0.96); border: 1px solid var(--primary); border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.8); }
+        .usage-box.show { display: block; }
+        .usage-label { font-size: 0.9rem; color: #ccc; }
+        .usage-value { font-size: 1.8rem; font-weight: 900; color: var(--primary); margin: 4px 0; }
+        .usage-note { font-size: 0.75rem; color: #888; margin-bottom: 12px; }
+        .usage-actions { display: flex; gap: 8px; }
+        .usage-actions button, .history-clear { flex: 1; padding: 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #fff; font-size: 0.9rem; cursor: pointer; }
+        .history-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1001; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .history-modal.show { display: flex; }
+        .history-panel { width: 100%; max-width: 460px; max-height: 80vh; max-height: 80dvh; display: flex; flex-direction: column; background: var(--sidebar-bg); border: 1px solid var(--primary); border-radius: 16px; overflow: hidden; }
+        .history-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 2px solid var(--primary); }
+        .history-head button { background: none; border: none; color: #fff; font-size: 1.4rem; cursor: pointer; }
+        .history-list { overflow-y: auto; padding: 10px; }
+        .history-day { background: var(--card-bg); border-radius: 10px; margin-bottom: 8px; padding: 10px 12px; }
+        .history-day-title, .history-row { display: flex; justify-content: space-between; gap: 10px; }
+        .history-day-title { font-weight: 900; color: var(--primary); padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .history-row { font-size: 0.9rem; color: #ddd; padding-top: 6px; }
+        .history-empty { text-align: center; color: #888; padding: 25px; }
+        .history-clear { flex: none; margin: 10px; color: #ff4d4d; }
+
         @media (min-width: 600px) {
             .glass-panel { max-width: 550px; padding: 60px 30px; }
             .player-info h3 { font-size: 2.4rem; }
@@ -428,6 +449,21 @@
         <button class="btn-top btn-stop" onclick="stopRadio()" title="إيقاف تام للمحطة لتوفير البيانات">
             <i class="fas fa-power-off"></i>
         </button>
+
+        <div class="usage-container">
+            <button class="btn-top" onclick="toggleUsageBox()" title="استهلاك الجلسة" id="usageBtn">
+                <i class="fas fa-chart-simple"></i>
+            </button>
+            <div class="usage-box" id="usageBox">
+                <div class="usage-label">الجلسة استهلكت لغاية دلوقتي</div>
+                <div class="usage-value" id="usageValue">0 ميجا</div>
+                <div class="usage-note">رقم تقريبي</div>
+                <div class="usage-actions">
+                    <button onclick="resetSessionUsage()"><i class="fas fa-rotate-left"></i> مسح</button>
+                    <button onclick="openUsageHistory()"><i class="fas fa-clock-rotate-left"></i> History</button>
+                </div>
+            </div>
+        </div>
         
         <div class="sleep-timer-container">
             <button class="btn-top" onclick="toggleSleepMenu()" title="مؤقت النوم" id="sleepBtn">
@@ -498,6 +534,17 @@
     </main>
 
     <div id="toastMessage" class="toast-msg"></div>
+
+    <div class="history-modal" id="historyModal" onclick="if (event.target === this) closeUsageHistory()">
+        <div class="history-panel">
+            <div class="history-head">
+                <h3>سجل الاستهلاك</h3>
+                <button onclick="closeUsageHistory()" title="إغلاق"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="history-list" id="historyList"></div>
+            <button class="history-clear" onclick="clearUsageHistory()"><i class="fas fa-trash"></i> مسح السجل</button>
+        </div>
+    </div>
 
     <div class="podcast-bar" id="podcastBar">
         <button onclick="podcastNav('next')" title="الحلقة التالية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
@@ -735,6 +782,7 @@
 
             if (targetUrl && (targetUrl.includes('.m3u8') || targetUrl.includes('.ts')) && Hls.isSupported()) {
                 hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+                trackHlsUsage(hlsInstance);
                 hlsInstance.loadSource(targetUrl);
                 hlsInstance.attachMedia(audioPlayer);
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
@@ -1032,6 +1080,213 @@
             }
         });
         
+        // ================== عداد استهلاك البيانات ==================
+        // الجلسة محفوظة في sessionStorage: بتفضل مع الـ Refresh وبتتصفر لما التطبيق يتقفل
+        // السجل محفوظ في localStorage: سطر لكل جلسة في كل يوم
+        const USAGE_SESSION_KEY = 'esma3_usage_session';
+        const USAGE_HISTORY_KEY = 'esma3_usage_hist';
+        const USAGE_KEEP_DAYS = 90;
+        const DEFAULT_BYTES_PER_SEC = 16000; // 128kbps لو المتصفح مش بيدي معدل الصوت
+
+        function readUsage(storage, key, fallback) {
+            try { return JSON.parse(storage.getItem(key)) || fallback; } catch (e) { return fallback; }
+        }
+        function writeUsage(storage, key, value) {
+            try { storage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        }
+
+        const usageSession = readUsage(sessionStorage, USAGE_SESSION_KEY, { id: Date.now(), bytes: 0 });
+
+        function dayKey(time) {
+            const d = new Date(time);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // بيزود الاستهلاك على الجلسة وعلى سجل النهارده، ولو bytes = 0 بيحدّث وقت النهاية بس
+        function addUsage(bytes) {
+            if (!Number.isFinite(bytes)) return;
+            usageSession.bytes = Math.max(0, usageSession.bytes + bytes);
+            writeUsage(sessionStorage, USAGE_SESSION_KEY, usageSession);
+
+            const now = Date.now();
+            const day = dayKey(now);
+            const oldest = dayKey(now - USAGE_KEEP_DAYS * 86400000);
+            const history = readUsage(localStorage, USAGE_HISTORY_KEY, []).filter(r => r.day >= oldest);
+            let row = history.find(r => r.id === usageSession.id && r.day === day);
+            if (!row) {
+                // لو الجلسة كملت بعد نص الليل، اليوم الجديد بيبدأ من 12
+                const continued = history.some(r => r.id === usageSession.id);
+                row = { id: usageSession.id, day: day, start: continued ? new Date(now).setHours(0, 0, 0, 0) : usageSession.id, end: now, bytes: 0 };
+                history.push(row);
+            }
+            row.end = now;
+            row.bytes = Math.max(0, row.bytes + bytes);
+            writeUsage(localStorage, USAGE_HISTORY_KEY, history);
+            renderUsageValue();
+        }
+
+        function formatMB(bytes) {
+            const mb = bytes / (1024 * 1024);
+            return (mb < 10 ? mb.toFixed(2) : mb.toFixed(1)) + ' ميجا';
+        }
+
+        function renderUsageValue() {
+            document.getElementById('usageValue').textContent = formatMB(usageSession.bytes);
+        }
+
+        // ---- 1) ملفات التطبيق نفسه (الصفحة، السكريبتات، الخطوط، الصور) ----
+        if (window.PerformanceObserver) {
+            // بعد الـ Refresh الملفات اللي جاية من الكاش transferSize بتاعها صغير أو صفر
+            const seenEntries = new Set(); // عشان نفس الملف مايتحسبش مرتين
+            const countEntries = list => {
+                let bytes = 0;
+                list.getEntries().forEach(e => {
+                    // الصوت والـ HLS بيتحسبوا لوحدهم تحت
+                    const key = e.name + '|' + e.startTime;
+                    if (seenEntries.has(key)) return;
+                    seenEntries.add(key);
+                    if (!['audio', 'video', 'xmlhttprequest', 'fetch'].includes(e.initiatorType)) bytes += e.transferSize || 0;
+                });
+                if (bytes) addUsage(bytes);
+            };
+            ['navigation', 'resource'].forEach(type => {
+                try { new PerformanceObserver(countEntries).observe({ type: type, buffered: true }); } catch (e) {}
+            });
+        }
+
+        // ---- 2) بث HLS: الحجم الفعلي لكل جزء بيتحمّل ----
+        function trackHlsUsage(hls) {
+            hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+                const stats = data.part ? data.part.stats : data.frag.stats;
+                addUsage(stats.loaded || stats.total || 0);
+            });
+        }
+
+        // ---- 3) البث المباشر وملفات mp3: الثواني اللي اتحمّلت × معدل الصوت ----
+        let meter;
+        function newMeter() {
+            meter = { ranges: [], played: 0, lastTime: null, counted: 0, rate: 0 };
+        }
+        newMeter();
+
+        function mergeRanges(ranges) {
+            ranges.sort((a, b) => a[0] - b[0]);
+            const out = [];
+            ranges.forEach(r => {
+                const last = out[out.length - 1];
+                if (last && r[0] <= last[1] + 0.5) last[1] = Math.max(last[1], r[1]);
+                else out.push([r[0], r[1]]);
+            });
+            return out;
+        }
+
+        function downloadedSeconds() {
+            const buffered = meter.ranges.reduce((sum, r) => sum + r[1] - r[0], 0);
+            return Math.max(buffered, meter.played);
+        }
+
+        // meter.counted = البايتات اللي اتضافت للمصدر الحالي، ولو المعدل اتظبط بنصحح الفرق
+        function countAudio(rate) {
+            const total = downloadedSeconds() * rate;
+            if (Math.abs(total - meter.counted) >= 1) {
+                addUsage(total - meter.counted);
+                meter.counted = total;
+            }
+        }
+
+        // بيقرّب المعدل المقاس لأقرب bitrate معروف (kbps)
+        function snapRate(rate) {
+            const known = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 256, 320].map(k => k * 125);
+            return known.find(k => Math.abs(rate - k) / k <= 0.06) || Math.min(40000, Math.max(2000, rate));
+        }
+
+        function sampleAudioUsage() {
+            if (hlsInstance || !audioPlayer.getAttribute('src')) return;
+
+            const t = audioPlayer.currentTime;
+            if (meter.lastTime !== null && t > meter.lastTime && t - meter.lastTime < 3) meter.played += t - meter.lastTime;
+            meter.lastTime = t;
+
+            const found = [];
+            for (let i = 0; i < audioPlayer.buffered.length; i++) found.push([audioPlayer.buffered.start(i), audioPlayer.buffered.end(i)]);
+            meter.ranges = mergeRanges(meter.ranges.concat(found));
+
+            const decoded = audioPlayer.webkitAudioDecodedByteCount;
+            if (decoded === undefined) meter.rate = DEFAULT_BYTES_PER_SEC;
+            else if (decoded > 0 && meter.played >= 5) meter.rate = snapRate(decoded / meter.played);
+
+            if (meter.rate) countAudio(meter.rate);
+        }
+
+        ['timeupdate', 'progress'].forEach(name => audioPlayer.addEventListener(name, sampleAudioUsage));
+        audioPlayer.addEventListener('emptied', () => {
+            // المحطة اتغيرت أو اتقفلت قبل ما المعدل يتعرف
+            if (!meter.rate) countAudio(DEFAULT_BYTES_PER_SEC);
+            newMeter();
+        });
+        setInterval(sampleAudioUsage, 1000);
+
+        // وقت نهاية الجلسة بيتحدّث حتى لو مفيش حاجة شغالة
+        addUsage(0);
+        setInterval(() => addUsage(0), 15000);
+        document.addEventListener('visibilitychange', () => addUsage(0));
+        window.addEventListener('pagehide', () => addUsage(0));
+
+        // ---- الواجهة ----
+        function toggleUsageBox() {
+            sampleAudioUsage();
+            renderUsageValue();
+            document.getElementById('usageBox').classList.toggle('show');
+        }
+
+        window.addEventListener('click', e => {
+            if (!document.querySelector('.usage-container').contains(e.target)) {
+                document.getElementById('usageBox').classList.remove('show');
+            }
+        });
+
+        function resetSessionUsage() {
+            usageSession.bytes = 0;
+            writeUsage(sessionStorage, USAGE_SESSION_KEY, usageSession);
+            renderUsageValue();
+            showToast('تم تصفير عداد الجلسة');
+        }
+
+        function openUsageHistory() {
+            addUsage(0);
+            document.getElementById('usageBox').classList.remove('show');
+            renderUsageHistory();
+            document.getElementById('historyModal').classList.add('show');
+        }
+
+        function closeUsageHistory() {
+            document.getElementById('historyModal').classList.remove('show');
+        }
+
+        function clearUsageHistory() {
+            if (!confirm('تمسح سجل الاستهلاك كله؟')) return;
+            writeUsage(localStorage, USAGE_HISTORY_KEY, []);
+            renderUsageHistory();
+        }
+
+        function renderUsageHistory() {
+            const list = document.getElementById('historyList');
+            const history = readUsage(localStorage, USAGE_HISTORY_KEY, []).sort((a, b) => b.start - a.start);
+            const time = t => new Date(t).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+            const days = {};
+            history.forEach(r => (days[r.day] = days[r.day] || []).push(r));
+
+            list.innerHTML = Object.keys(days).sort().reverse().map(day => {
+                const rows = days[day];
+                const title = new Date(rows[0].start).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+                const total = rows.reduce((sum, r) => sum + r.bytes, 0);
+                return `<div class="history-day">
+                    <div class="history-day-title"><span>${title}</span><span>${formatMB(total)}</span></div>
+                    ${rows.map(r => `<div class="history-row"><span>من ${time(r.start)} إلى ${time(r.end)}</span><span>${formatMB(r.bytes)}</span></div>`).join('')}
+                </div>`;
+            }).join('') || '<div class="history-empty">لسه مفيش سجل</div>';
+        }
+
         // ================== قراءة الذاكرة المؤقتة للـ Refresh ==================
         window.onload = function() {
             initDropdown();
