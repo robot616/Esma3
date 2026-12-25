@@ -245,12 +245,14 @@ const radioData = {
     ],
 
     "رياضة": [
-        { name: "Sports_1", url: "https://djuplink.com/live11.ogg" },
-        { name: "Sports_2", url: "https://djuplink.com/live12.ogg" },
-        { name: "Sports_3", url: "https://djuplink.com/live13.ogg" },
-        { name: "أون سبورت", url: "https://carina.streamerr.co:2020/stream/OnSportFM" },
+        { name: "Yahia Sports 1", url: "https://djuplink.com/live11.ogg" },
+        { name: "Yahia Sports 2", url: "https://djuplink.com/live12.ogg" },
+        { name: "Yahia Sports 3", url: "https://djuplink.com/live13.ogg" },
+        { name: "أصوات الويب", url: "https://live.aswatalweb.com/listen/aswatalweb/radio.mp3" },
         { name: "راديو مارس", url: "https://radiomars.ice.infomaniak.ch/radiomars-128.mp3" },
+        { name: "أون سبورت", url: "https://carina.streamerr.co:2020/stream/OnSportFM" },
         { name: "يو إف إم", url: "https://stream.ufmradio.com:8003/;" },
+        { name: "الرياضة (الكويت)", url: "https://kwtkrdota.cdn.mangomolo.com/shrdo/shrdo.stream_aac/chunklist.m3u8" },
     ],
 
     "منوعات": [
