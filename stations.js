@@ -180,7 +180,6 @@ const radioData = {
         { name: "يقين", url: "https://a.tunzilla.com/http://45.63.116.205:8000/stream4" },
         { name: "مدينة الإيمان", url: "https://server.emancity.com:8010/stream" },
         { name: "نور الإيمان", url: "https://stream-281.surfernetwork.com/r6eprdta6nhvv" },
-        { name: "إذاعة نور الإيمان", url: "https://stream.zeno.fm/r6eprdta6nhvv" },
         { name: "سلام إف إم", url: "https://stream-157.zeno.fm/hv3uuw9avuhvv?zt=eyJhbGciOiJIUzI1NiJ9" },
         { name: "الأذان", url: "https://azuracast-canada.myautodj.com/listen/adhane_92100/radio.mp3" },
         { name: "الجمعية الإسلامية (قطر)", url: "https://stream.zeno.fm/q5onybxfyewuv" },
