@@ -322,7 +322,7 @@ const radioData = {
         { name: "أرابيك مود", url: "https://stream-178.zeno.fm/5sfhn8ef8qquv" },
         { name: "الرجال راديو", url: "https://stream-57.zeno.fm/ebitxokyr7ptv" },
         { name: "مزاج إف إم", url: "https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3" },
-        { name: "مزاج", url: "https://cast1.soundcast.ca:8443/mazaj" },
+        { name: "مزاج ميوزك", url: "https://cast1.soundcast.ca:8443/mazaj" },
         { name: "راديو 6060", url: "https://stream.zeno.fm/xda10sbtsg0uv" },
         { name: "ساسا ريمكس", url: "https://stream-175.zeno.fm/1x3q5zdzytavv" },
         { name: "راب مصري", url: "https://stream-173.zeno.fm/hpnur4rqkezvv" },
